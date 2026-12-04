@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && userData().isActive == true;
+    }
+
+    function isAdmin() {
+      return isActiveUser() && userData().role == 'admin';
+    }
+
+    function isVendor() {
+      return isActiveUser() && userData().role == 'vendor';
+    }
+
+    function isVerifiedStudent() {
+      return isActiveUser() &&
+        userData().role == 'customer' &&
+        (request.auth.token.email_verified == true || userData().isEmailVerified == true);
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && (
+        (request.auth.uid == userId && request.resource.data.role == 'customer') ||
+        isAdmin()
+      );
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.isActive == resource.data.isActive
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /vendors/{vendorId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isVendor() &&
+        resource.data.ownerUserId == request.auth.uid &&
+        request.resource.data.isActive == resource.data.isActive
+      );
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() || isVendor();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid ||
+        isVendor() ||
+        isAdmin()
+      );
+      allow create: if isVerifiedStudent() && request.resource.data.customerId == request.auth.uid;
+      allow update: if isVendor() || isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}
