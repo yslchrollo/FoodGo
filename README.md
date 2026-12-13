@@ -14,11 +14,13 @@ FoodGo is a complete food ordering system built for a school campus environment 
 
 ## Technologies Used
 
-- **Flutter** (Dart) — Cross-platform mobile framework
-- **Firebase Authentication** — User registration & login
-- **Firebase Cloud Firestore** — Real-time database for users, vendors, products, orders
-- **Firebase Storage** — Food product image hosting (when configured)
-- **Provider** — State management
+- **Flutter & Dart (`^3.14.0`)** — Cross-platform mobile UI framework (`material_ui: ^1.1.0`, `cupertino_icons: ^1.0.8`)
+- **Firebase Core (`^5.2.0`)** — Firebase initialization wrapper (`lib/services/firebase_service.dart`)
+- **Firebase Authentication (`^7.1.0`)** — Email/password login, student registration, and email verification
+- **Firebase Cloud Firestore (`^7.2.0`)** — Cloud NoSQL database with real-time `.snapshots()` listeners for `users`, `vendors`, `products`, and `orders`
+- **Firebase Storage (`^14.1.0`) & Image Picker (`^1.2.4`)** — Gallery image upload to Firebase Storage, custom image URLs, and bundled asset fallback via `ImageSelector` and `FoodImage`
+- **Provider (`^6.1.5+1`)** — Centralized state management (`AppState` via `ChangeNotifierProvider`)
+- **Intl (`^0.20.3`)** — Date and time formatting for order tracking and history
 
 ## How to Run
 
@@ -43,19 +45,20 @@ flutter run
 
 Register a student account using a `@gmail.com` or university email (`.edu` / `.edu.ph`) and Student/Employee ID, or sign in with an administrator-registered vendor or admin account.
 
-## Firebase Setup (Optional)
+## Firebase Setup
 
-The app works out of the box with built-in sample data. To connect a real Firebase backend:
+Android Firebase is configured via `android/app/google-services.json` (project `fir-crud-rodrigo`, `applicationId: com.rodrigo.task10_firebase_crud`) and the `com.google.gms.google-services` Gradle plugin.
+
+To use your own Firebase project:
 
 1. Create a Firebase project at [console.firebase.google.com](https://console.firebase.google.com)
 2. Enable **Email/Password** authentication
-3. Create a **Cloud Firestore** database
-4. Register an Android app with package name `com.foodgo.foodgo`
+3. Create a **Cloud Firestore** database and **Firebase Storage** bucket
+4. Register an Android app matching `applicationId` in `android/app/build.gradle.kts`
 5. Download `google-services.json` and place it in `android/app/`
-6. Run `flutterfire configure` or manually add the Firebase config
-7. Deploy the Firestore security rules from `firestore.rules`
+6. Deploy the Firestore security rules from `firestore.rules`
 
-When Firebase is configured, the app automatically uses Firestore for all data operations. When it is not configured, the app falls back to local in-memory sample data.
+When Firebase is configured, the app automatically uses Firestore and Firebase Storage for all data operations. On platforms without Firebase configuration, the app falls back to local in-memory sample data.
 
 ## Project Structure
 
@@ -177,6 +180,16 @@ As documented in the project scope:
 
 Screenshots of the running application are saved in the `screenshots/` directory, organized by role:
 
+### Customer Portal
+| Login | Registration | Home | Checkout | Order Tracking |
+|---|---|---|---|---|
+| ![Login](screenshots/customer/01_login_page.png) | ![Register](screenshots/customer/02_registration_page.png) | ![Home](screenshots/customer/03_home_page.png) | ![Checkout](screenshots/customer/07_checkout.png) | ![Tracking](screenshots/customer/09_order_tracking.png) |
+
+### Vendor & Administrator Portals
+| Vendor Dashboard | Vendor Products | Vendor Order Details | Admin Dashboard | Admin Vendors |
+|---|---|---|---|---|
+| ![Vendor Dashboard](screenshots/vendor/01_vendor_dashboard.png) | ![Vendor Products](screenshots/vendor/02_product_management.png) | ![Order Details](screenshots/vendor/05_order_details.png) | ![Admin Dashboard](screenshots/admin/01_admin_dashboard.png) | ![Admin Vendors](screenshots/admin/03_vendor_management.png) |
+
 ```
 screenshots/
 ├── customer/   # Login, Home, Menu, Cart, Checkout, Order Tracking, etc.
@@ -184,6 +197,14 @@ screenshots/
 └── admin/      # Dashboard, Users, Vendors, Products, Orders
 ```
 
+## Documentation
+
+Complete academic project documentation (Chapters 1 and 2) is available in `docs/`:
+- `docs/Revised_Chapter_1.docx`
+- `docs/Revised_Chapter_2.docx`
+- `docs/Complete_Final_Project_Documentation.docx`
+- `docs/Complete_Final_Project_Documentation.pdf`
+
 ## Author
 
-Red Xavier Rodrigo — College Project
+Red Xavier D. Rodrigo — CCE106/L Final Project (The University of Mindanao)

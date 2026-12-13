@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart' show Firebase, FirebaseApp;
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/cart_item_model.dart';
@@ -20,6 +23,11 @@ class AppState extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _errorMessage;
+
+  StreamSubscription? _vendorsSub;
+  StreamSubscription? _productsSub;
+  StreamSubscription? _ordersSub;
+  StreamSubscription? _usersSub;
 
   AppUser? get currentUser => _currentUser;
   List<AppUser> get users => List.unmodifiable(_users);
@@ -345,12 +353,19 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await _cancelRealtimeListeners();
     if (FirebaseService.isConnected) {
       await FirebaseService.auth?.signOut();
     }
     _currentUser = null;
     _cart.clear();
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _cancelRealtimeListeners();
+    super.dispose();
   }
 
   // Cart Operations
@@ -771,10 +786,47 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<String?> uploadImageBytes({
+    required Uint8List bytes,
+    required String folder,
+    required String fileName,
+  }) async {
+    final storage = FirebaseService.storage;
+    if (storage == null) {
+      _errorMessage =
+          'Firebase Storage is not configured. Using local asset or image URL instead.';
+      return null;
+    }
+    try {
+      final ref = storage.ref().child('$folder/$fileName');
+      await ref.putData(
+        bytes,
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      return await ref.getDownloadURL();
+    } catch (e) {
+      _errorMessage = 'Image upload failed: $e';
+      return null;
+    }
+  }
+
+  Future<void> _cancelRealtimeListeners() async {
+    await _vendorsSub?.cancel();
+    await _productsSub?.cancel();
+    await _ordersSub?.cancel();
+    await _usersSub?.cancel();
+    _vendorsSub = null;
+    _productsSub = null;
+    _ordersSub = null;
+    _usersSub = null;
+  }
+
   Future<void> _syncFromFirestore() async {
     final db = FirebaseService.firestore;
     if (db == null) return;
     try {
+      await _cancelRealtimeListeners();
+
       final vendorSnap = await db.collection('vendors').get();
       if (vendorSnap.docs.isNotEmpty) {
         _vendors
@@ -804,6 +856,42 @@ class AppState extends ChangeNotifier {
         }
       }
       notifyListeners();
+
+      // Attach real-time Firestore listeners for live updates across portals.
+      _vendorsSub = db.collection('vendors').snapshots().listen((snap) {
+        if (snap.docs.isNotEmpty) {
+          _vendors
+            ..clear()
+            ..addAll(snap.docs.map((d) => Vendor.fromMap(d.data(), d.id)));
+          notifyListeners();
+        }
+      });
+      _productsSub = db.collection('products').snapshots().listen((snap) {
+        if (snap.docs.isNotEmpty) {
+          _products
+            ..clear()
+            ..addAll(snap.docs.map((d) => FoodProduct.fromMap(d.data(), d.id)));
+          notifyListeners();
+        }
+      });
+      _ordersSub = db.collection('orders').snapshots().listen((snap) {
+        if (snap.docs.isNotEmpty) {
+          _orders
+            ..clear()
+            ..addAll(snap.docs.map((d) => FoodOrder.fromMap(d.data(), d.id)));
+          notifyListeners();
+        }
+      });
+      if (_currentUser?.role == UserRole.admin) {
+        _usersSub = db.collection('users').snapshots().listen((snap) {
+          if (snap.docs.isNotEmpty) {
+            _users
+              ..clear()
+              ..addAll(snap.docs.map((d) => AppUser.fromMap(d.data(), d.id)));
+            notifyListeners();
+          }
+        });
+      }
     } catch (e) {
       debugPrint('Firestore sync warning: $e');
     }

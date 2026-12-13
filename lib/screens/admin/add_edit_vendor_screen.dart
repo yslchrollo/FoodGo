@@ -5,7 +5,7 @@ import '../../core/constants/school_locations.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/vendor_model.dart';
 import '../../providers/app_state.dart';
-import '../../widgets/food_image.dart';
+import '../../widgets/image_selector.dart';
 
 class AddEditVendorScreen extends StatefulWidget {
   final Vendor? vendor;
@@ -155,43 +155,12 @@ class _AddEditVendorScreenState extends State<AddEditVendorScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              'Vendor Profile Image',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 78,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _vendorImages.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final path = _vendorImages[index];
-                  final selected = _imagePath == path;
-                  return GestureDetector(
-                    onTap: () => setState(() => _imagePath = path),
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected
-                              ? AppTheme.primaryOrange
-                              : AppTheme.borderSubtle,
-                          width: selected ? 2.5 : 1,
-                        ),
-                      ),
-                      child: FoodImage(
-                        imagePath: path,
-                        width: 72,
-                        height: 72,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  );
-                },
-              ),
+            ImageSelector(
+              label: 'Vendor Profile Image',
+              imagePath: _imagePath,
+              storageFolder: 'vendors',
+              presetImages: _vendorImages,
+              onChanged: (path) => setState(() => _imagePath = path),
             ),
             const SizedBox(height: 16),
             TextFormField(
